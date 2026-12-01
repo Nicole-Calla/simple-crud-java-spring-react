@@ -1,0 +1,30 @@
+name: CI-CD Segundo Parcial
+on: push
+
+jobs:
+  build:
+    runs-on: [self-hosted, clas1]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker compose build
+
+  test:
+    needs: build
+    runs-on: [self-hosted, clas1]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: |
+          docker run --rm --user $(id -u):$(id -g) \
+            -e GRADLE_USER_HOME=/tmp/.gradle \
+            -v "$PWD/simple-crud-api":/app -w /app \
+            eclipse-temurin:11-jdk ./gradlew test --no-daemon
+
+  deploy:
+    needs: test
+    runs-on: [self-hosted, clas1]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy
+        run: docker compose up -d --build
